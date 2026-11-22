@@ -50,8 +50,7 @@ def process_replaces(status_files: list[str]):
 def _get_replacement_files():
     if config["limitedDirectories"]:
         return collect_files(
-            file_list, "skill", "passive", "buf", "buffAbilities", "keyword", "egoGifts",
-            "buffAbilities", "keyword", "egoGifts"
+            file_list, "skill", "passive", "buf", "buffAbilities", "keyword", "egoGifts", "skillTag"
         )
     else:
         return list(filter(lambda x: x.endswith(".json"), os.listdir(target_dir)))

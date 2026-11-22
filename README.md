@@ -11,9 +11,9 @@ Select LimbusCompany_Data folder to begin replacement
 ## Possible improvements:
 
 - Better capitalization logic after all replacements (Word order change may result in wrong capitalization)
- 
+
 - Better logic for sentence full-stops (accounting for lower-case symbols)
- 
+
 - More abstract algorithm for \<style> ignoring (now needs separate replace expression)
 
 - Record original translation files edit time to not update unnecessarily
@@ -54,11 +54,12 @@ _**"skillTagPersistence"**_
     Determines whether the first words in square brackets (e.g., [On kill]) is treated as a skill tag.
     If true, such tags will not be affected by replacement patterns below and will stay in the beginning of the line.
 
+_**"limitedDirectories"**_
 
-_**"skillTagPersistence"**_
-
-    Determines whether the replacements applied to only gameplay related strings. 
-    If false, applied to all files.
+    When true, only files listed in RemoteLocalizeFileList.json will be processed.
+    This limits processing to specific categories: skill, passive, buf, buffAbilities,
+    keyword, skillTag, egoGifts (in this order).
+    When false, all .json files in the translation folder will be processed.
 
 _**"replace"**_
 
