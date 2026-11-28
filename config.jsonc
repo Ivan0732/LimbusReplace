@@ -96,11 +96,13 @@
         },
         {
           "from": "Coin Power",
-          "to": "[PlusCoinValueUp]"
+          "to": "[PlusCoinValueUp]",
+          "ignoredFiles": [ "keyword", "buf" ]
         },
         {
           "from": "Clash Power",
-          "to": "[ParryingResultUp]"
+          "to": "[ParryingResultUp]",
+          "ignoredFiles": [ "keyword", "buf" ]
         },
         {
           "regex": true,

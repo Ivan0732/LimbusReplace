@@ -5,10 +5,35 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import cast
 
 from data_collection.globals import compiled_patterns, config, file_list, skill_tag_ids, target_dir
-from models.json_structure import JSONType, ReplaceRule
+from models.json_structure import FileListKey, JSONType, ReplaceRule
 from replacement.statuses import add_status_regex
 from utils.files import collect_files
 from utils.parsing import split_sentences
+
+
+def _get_file_type_from_filename(filename: str) -> FileListKey | None:
+    """Determine file type from filename or via file_list
+    
+    Args:
+        filename: Filename (e.g., "skill_en.json")
+    
+    Returns:
+        File type (skill, keyword, etc.) or None if type is unknown
+    """
+    name_without_ext = filename.rsplit(".json", 1)[0] if ".json" in filename else filename
+
+    for file_type in [
+        "skill", "passive", "buf", "buffAbilities", "keyword", "egoGifts", "skillTag"
+    ]:
+        if name_without_ext in file_list.get(file_type, []):
+            return cast(FileListKey, file_type)
+
+    for file_type in [
+        "skill", "passive", "buf", "buffAbilities", "keyword", "egoGifts", "skillTag"
+    ]:
+        if name_without_ext.startswith(file_type + "_"):
+            return cast(FileListKey, file_type)
+    return None
 
 
 def process_replaces(status_files: list[str]):
@@ -29,10 +54,12 @@ def process_replaces(status_files: list[str]):
             with open(path, "r", encoding="utf-8-sig") as f:
                 data = json.load(f)
 
+            current_file_type = _get_file_type_from_filename(filename)
+
             active_replaces = [
                 r for r in replace_config if filename not in r.get("ignoredFiles", [])
             ]
-            modified_data = recursive_replace(data, active_replaces)
+            modified_data = recursive_replace(data, active_replaces, current_file_type)
 
             with open(path, "w", encoding="utf-8-sig") as f:
                 json.dump(modified_data, f, indent=4, ensure_ascii=False)
@@ -57,7 +84,7 @@ def _get_replacement_files():
 
 
 def _pattern_compilation(replace_config: list[ReplaceRule]):
-    "Pattern compilation for performance boost"
+    """Compile regex patterns for performance boost"""
     regex_changes = [
         change for replace in replace_config for change in replace.get("changes", [])
         if change.get("regex")
@@ -68,26 +95,48 @@ def _pattern_compilation(replace_config: list[ReplaceRule]):
             compiled_patterns[pattern] = re.compile(pattern)
 
 
-def recursive_replace(data: JSONType, replace_list: list[ReplaceRule]):
-    """Recursive replace in JSON fields"""
+def recursive_replace(
+    data: JSONType, replace_list: list[ReplaceRule], current_file_type: FileListKey | None = None
+):
+    """Recursively apply replacements to JSON fields
+    
+    Args:
+        data: JSON data to process
+        replace_list: List of active replacement rules
+        current_file_type: Current file type (skill, keyword, etc.) or None if unknown
+    
+    Returns:
+        Processed JSON data
+    """
     if isinstance(data, dict):
         for key in data:
             for replace_config in replace_list:
                 if key in replace_config["fields"] and isinstance(data[key], str):
-                    data[key] = replace_in_string(data[key], replace_config)
-            data[key] = recursive_replace(data[key], replace_list)
+                    data[key] = replace_in_string(data[key], replace_config, current_file_type)
+            data[key] = recursive_replace(data[key], replace_list, current_file_type)
     elif isinstance(data, list):
 
         def process_item(item: JSONType) -> JSONType:
-            return recursive_replace(item, replace_list)
+            return recursive_replace(item, replace_list, current_file_type)
 
         data = list(ThreadPoolExecutor().map(process_item, data))
 
     return data
 
 
-def replace_in_string(data: str, replace_config: ReplaceRule):
-    """Replacement via regex in acquired strings"""
+def replace_in_string(
+    data: str, replace_config: ReplaceRule, current_file_type: FileListKey | None = None
+):
+    """Apply replacements via regex or plain text
+    
+    Args:
+        data: String to process
+        replace_config: Replacement configuration
+        current_file_type: Current file type (skill, keyword, etc.) or None if unknown
+    
+    Returns:
+        Processed string
+    """
     skill_tag_persistence: bool = config["skillTagPersistence"]
     sentences = split_sentences(data)
     processed_sentences: list[str] = []
@@ -97,6 +146,13 @@ def replace_in_string(data: str, replace_config: ReplaceRule):
         skill_tag_match = skill_tag_regex.match(sentence) if skill_tag_persistence else None
 
         for change in replace_config.get("changes", []):
+            # Check ignoredFiles for current replacement
+            ignored_files = change.get("ignoredFiles", [])
+
+            # Skip replacement if file type is in ignored list
+            if ignored_files and current_file_type and current_file_type in ignored_files:
+                continue
+
             from_pattern = change["from"]
             to_pattern = change.get("to", "")
             use_regex = change.get("regex", False)

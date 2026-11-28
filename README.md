@@ -81,4 +81,19 @@ _**"replace"**_
                 "regex"
                     Boolean indicating whether "from" is a regular expression (will require additional character escaping).
 
-        Can also contain "ignoredFiles" - list of filenames to ignore replacements
+        Can also contain "ignoredFiles" - list of file types where this specific replacement should NOT be applied.
+            This allows fine-grained control over which files get which replacements.
+            
+            Example:
+                {
+                    "from": "Coin Power",
+                    "to": "[PlusCoinValueUp]",
+                    "ignoredFiles": ["keyword"]  // Skip for keyword file types
+                }
+            
+            Supported file types: skill, passive, buf, buffAbilities, keyword, egoGifts, skillTag
+            
+            When a replacement has "ignoredFiles" specified, it will be skipped for files of those types.
+            This is useful when you want different behavior for different file categories (e.g., keywords vs skills).
+            
+            Note: The global "ignoredFiles" in ReplaceRule still works and ignores ALL replacements for listed files.

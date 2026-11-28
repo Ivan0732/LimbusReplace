@@ -6,22 +6,37 @@ from typing import Any, Literal, NotRequired, TypedDict
 JSONType = dict[str, Any] | list[Any] | str | int | float | bool | None
 
 # === CONFIG ===
+
+FileListKey = Literal[
+    "skill",
+    "passive",
+    "buf",
+    "buffAbilities",
+    "keyword",
+    "egoGifts",
+    "skillTag",
+]
+
 _ReplaceChangeRegex = TypedDict(
     "_ReplaceChangeRegex",
     {
         "from": str,
         "to": str | Callable[[Match[str]], str],
         "regex": Literal[True],
+        "ignoredFiles": NotRequired[list[str]],
     },
 )
+
 _ReplaceChangePlain = TypedDict(
     "_ReplaceChangePlain",
     {
         "from": str,
         "to": str,
         "regex": NotRequired[Literal[False]],
+        "ignoredFiles": NotRequired[list[str]],
     },
 )
+
 ReplaceChange = _ReplaceChangeRegex | _ReplaceChangePlain
 
 ReplaceRule = TypedDict(
@@ -64,17 +79,6 @@ class FileList(TypedDict):
     keyword: list[str]
     skillTag: list[str]
     egoGifts: list[str]
-
-
-FileListKey = Literal[
-    "skill",
-    "passive",
-    "buf",
-    "buffAbilities",
-    "keyword",
-    "skillTag",
-    "egoGifts",
-]
 
 
 # === SkillTag.json ===
