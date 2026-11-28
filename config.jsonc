@@ -427,6 +427,11 @@
         {
           "from": "At the start of the turn,",
           "to": "Turn start:"
+        },
+        {
+          "regex": true,
+          "from": "(?i)gain the following effects",
+          "to": "gain effects"
         }
       ]
     }
