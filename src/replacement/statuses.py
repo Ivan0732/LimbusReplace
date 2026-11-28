@@ -52,7 +52,7 @@ def add_status_regex(replace_config: list[ReplaceRule], status_files: list[str])
                 "to": to_replacement,
                 "regex": True
             }],
-            "ignoredFiles": status_files
+            "ignoredFiles": []  #status_files
         }
 
     # Remove status sprites before statuses (for some legacy cases)
